@@ -21,6 +21,11 @@ ctest --test-dir build -C Release --output-on-failure
 * `build/DeepDive_artefacts/Release/Standalone/DeepDive(.exe)`: the app
 * `build/DeepDiveCli_artefacts/Release/DeepDiveCli(.exe)`: the command-line runner
 
+On Windows the standalone app supports **ASIO**: in Options > Audio/MIDI Settings, pick "ASIO" and then your interface's driver.
+Every installed ASIO driver is listed (an SSL or PreSonus interface, ASIO4ALL and so on). "Windows Audio (Exclusive Mode)" is there
+too, for low latency without an ASIO driver. The ASIO SDK headers are in `asiosdk/common`. Delete that folder to build without ASIO,
+and check Steinberg's licence terms (GPLv3 or proprietary) before sharing a build with ASIO inside.
+
 On every push GitHub Actions builds Windows, macOS and Linux, runs the engine test, has DeepDive run a Checkup on itself, and makes
 the Windows installer (`DeepDive-Setup.exe`, under the run's artifacts). The installer puts the VST3 in
 `Common Files\VST3`, and the app and `DeepDiveCli.exe` in `Program Files\DeepDive`.

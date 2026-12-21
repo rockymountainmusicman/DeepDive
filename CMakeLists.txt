@@ -81,6 +81,45 @@ target_link_libraries(DeepDive
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
 
+# ASIO for the Windows standalone app (the same setup as TheWorkshop). The SDK headers are in asiosdk/common. If
+# that folder is missing the app still builds and uses the normal Windows drivers. Check the SDK's licence terms
+# (GPLv3 or Steinberg's proprietary licence) before sharing a build with ASIO inside.
+if(WIN32)
+    # low-latency option that needs no SDK or driver: shows up as "Windows Audio (Exclusive Mode)"
+    target_compile_definitions(DeepDive PUBLIC JUCE_WASAPI_EXCLUSIVE=1)
+
+    file(GLOB_RECURSE DD_ASIO_HDR "${CMAKE_CURRENT_SOURCE_DIR}/asiosdk/*iasiodrv.h")
+    if(DD_ASIO_HDR)
+        list(GET DD_ASIO_HDR 0 DD_ASIO_FIRST)
+        get_filename_component(DD_ASIO_DIR "${DD_ASIO_FIRST}" DIRECTORY)
+        message(STATUS "ASIO enabled, SDK headers in ${DD_ASIO_DIR}")
+
+        # JUCE's ASIO code was written for the old SDK, where ASIOInt32 was 'long'; the open-source SDK uses int32_t.
+        # Same size on Windows, but different pointer types to C++, so a COPY of the headers in the build folder is
+        # patched (the repo is not modified).
+        set(DD_ASIO_PATCHED "${CMAKE_BINARY_DIR}/asio_patched")
+        file(REMOVE_RECURSE "${DD_ASIO_PATCHED}")
+        file(MAKE_DIRECTORY "${DD_ASIO_PATCHED}")
+        file(GLOB DD_ASIO_COPY
+            "${DD_ASIO_DIR}/asio*.h"
+            "${DD_ASIO_DIR}/iasiodrv.h"
+            "${DD_ASIO_DIR}/combase.h"
+            "${DD_ASIO_DIR}/wxdebug.h")
+        file(COPY ${DD_ASIO_COPY} DESTINATION "${DD_ASIO_PATCHED}")
+        if(EXISTS "${DD_ASIO_PATCHED}/asio.h")
+            file(READ "${DD_ASIO_PATCHED}/asio.h" DD_ASIO_TEXT)
+            string(REPLACE "typedef int32_t ASIOInt32;"   "typedef long ASIOInt32;"           DD_ASIO_TEXT "${DD_ASIO_TEXT}")
+            string(REPLACE "typedef uint32_t ASIOUInt32;" "typedef unsigned long ASIOUInt32;" DD_ASIO_TEXT "${DD_ASIO_TEXT}")
+            file(WRITE "${DD_ASIO_PATCHED}/asio.h" "${DD_ASIO_TEXT}")
+        endif()
+
+        target_compile_definitions(DeepDive PUBLIC JUCE_ASIO=1 IEEE754_64FLOAT=1 NATIVE_INT64=0)
+        target_include_directories(DeepDive PUBLIC "${DD_ASIO_PATCHED}")
+    else()
+        message(STATUS "ASIO SDK not found - building without ASIO")
+    endif()
+endif()
+
 # Command-line runner: DeepDiveCli <plugin.vst3> --checkup --html report.html  (exit code 1 when a check fails)
 juce_add_console_app(DeepDiveCli PRODUCT_NAME "DeepDiveCli" COMPANY_NAME "uFx")
 target_sources(DeepDiveCli PRIVATE cli/Main.cpp ${DD_ENGINE} Source/host/PluginDut.h Source/host/PluginHost.h)
