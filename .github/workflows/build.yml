@@ -1,0 +1,68 @@
+name: Build
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev \
+            libxrandr-dev libxrender-dev libgl1-mesa-dev
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Engine test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: DeepDive checks itself
+        shell: bash
+        run: |
+          CLI=$(find build -type f \( -name DeepDiveCli -o -name DeepDiveCli.exe \) | head -n 1)
+          VST=$(find build -type d -name DeepDive.vst3 | head -n 1)
+          "$CLI" "$VST" --checkup --linear --html build/DeepDive-self-check.html
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeepDive-${{ matrix.os }}
+          path: |
+            build/DeepDive_artefacts/Release/VST3
+            build/DeepDive_artefacts/Release/Standalone
+            build/DeepDiveCli_artefacts/Release
+            build/DeepDive-self-check.html
+
+      - name: Windows installer
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item -Recurse build/DeepDive_artefacts/Release/VST3 dist/VST3
+          if (Test-Path build/DeepDive_artefacts/Release/Standalone) { Copy-Item -Recurse build/DeepDive_artefacts/Release/Standalone dist/Standalone }
+          New-Item -ItemType Directory -Force dist/Cli | Out-Null
+          $cli = Get-ChildItem -Path build -Recurse -Filter DeepDiveCli.exe | Select-Object -First 1
+          if ($cli) { Copy-Item $cli.FullName dist/Cli/DeepDiveCli.exe }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\DeepDive.iss
+
+      - name: Upload installer
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeepDive-installer
+          path: installer/Output/DeepDive-Setup.exe
