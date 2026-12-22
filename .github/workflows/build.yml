@@ -47,7 +47,7 @@ jobs:
         shell: bash
         run: |
           CLI=$(find build -type f \( -name DeepDiveCli -o -name DeepDiveCli.exe \) | head -n 1)
-          VST=$(find build -type d -name DeepDive.vst3 | head -n 1)
+          VST=$(find build -type d -path '*/Release/*' -name DeepDive.vst3 | head -n 1)   # with an icon, JUCE also makes an empty Debug one
           "$CLI" "$VST" --checkup --linear --html build/DeepDive-self-check.html
 
       # the app must offer ASIO: JUCE's ASIO code looks its drivers up under this registry key
