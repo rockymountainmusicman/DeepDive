@@ -1,6 +1,6 @@
 #pragma once
 
-// The Checkup: an automatic health check of a plugin. Plugin Doctor shows you curves; the Checkup also tells you what is
+// The Checkup: an automatic health check of a plugin. The other tabs show you curves; the Checkup also tells you what is
 // wrong: NaNs, denormals, a wrong latency report, block-size or reset dependence, a state that doesn't come back,
 // a tail the host will cut off, and so on. Every check gives Pass, Warn, Fail or Info with a plain-English reason.
 
