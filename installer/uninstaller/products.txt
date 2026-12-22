@@ -1,0 +1,39 @@
+# uFx Audio products, read by the uFx Uninstaller on Windows, Mac and Linux. One line for each product:
+#   id | name | file name of the plugin and app | Windows AppId | settings | library | sessions
+# The last three are extra places besides the ones every product has (its .settings file and its "uFx Presets" folder):
+#   settings   removed with the product
+#   library    presets, rigs, NAMs and IRs: the user chooses to keep them, save them in a zip, or remove them
+#   sessions   the same choice, asked separately
+# "a:" is the app data folder (Windows AppData\Roaming, Mac ~/Library, Linux ~/.config) and "d:" is Documents.
+# New product: add its line here and raise the number in version.txt, so the newest list wins on the user's computer.
+DeepDive|DeepDive|DeepDive|{9B3E6C21-4D7A-4F58-A1C2-7E5D0B8F3A64}|a:uFx/DeepDive||
+GateKeeper|GateKeeper|GateKeeper|{5C0E9A27-8B41-4F6D-9E3A-2D7B61F4C8E5}|||
+MagVibe|MagVibe|MagVibe|MagVibe|||
+ModularDAW|Modular DAW|Modular DAW|{6E2B7C1A-4D3F-4B8E-9A21-5C7D0E3F9B42}|a:uFx Audio/Modular DAW||d:Modular DAW
+OctaveFuzz|Octave Fuzz|Octave Fuzz|{3DEBC310-AEB4-4EE7-98A9-7920B539E698}|||
+Oxyde|Oxyde|Oxyde|{E4B86F20-71C5-4A3D-9E18-5D2C0B7A94F6}|||
+QuietOnTheSet|Quiet On The Set|Quiet On The Set|{DF9F6109-932D-45B5-804F-FF79C3C7BBFD}|||
+RaQ|RaQ|RaQ|{D41B0A6E-52C7-4B19-8E35-71F60C9A2B84}|||
+SpaceWheel|SpaceWheel|SpaceWheel|{0468A639-5122-4479-AA5A-333F81A2EAB7}|||
+SparkExciter|Spark Exciter|SparkExciter|Spark Exciter|||
+The80s|The80s|The80s|{D4B7206E-91C3-4F8A-B65D-3A0E8C17F924}||a:The80s/memories.xml|
+TheBulbs|TheBulbs|TheBulbs|{A91D47E2-6C35-4B80-9F1A-2E7D0B58C316}|||
+TheCapture|TheCapture|TheCapture|{5C2E8B17-3F94-4D61-A0B8-7E19C46D2F53}|a:TheCapture/TheCapture-log.txt|d:TheCapture|
+TheCommander|TheCommander|TheCommander|{A71D3B58-2E64-4C9F-B0D7-83F5E12A6C49}|||
+TheDarkOne|TheDarkOne|TheDarkOne|{6F2C9A41-B7D3-48E5-A01F-C93E5D2B7A68}|||
+TheDynamo|TheDynamo|TheDynamo|{6C2B7E41-9D3A-4F58-B1E7-2A0D5C8F9E13}|||
+TheG7|TheG7|TheG7|{8E4F1A93-27C6-4B5D-9A0E-D36B71F2C845}|||
+TheHorseman|The Horseman|The Horseman|{1BA98777-AEB0-49C0-B8AE-CD1319EA8178}|||
+TheKing|The King|The King|{DF7404B5-3B4F-48EE-9C6F-DA6448B3FCBD}|||
+TheMitch|TheMitch|TheMitch|{3E72B9D1-48AC-4F05-B6E3-71C9A0D4F852}|||
+ThePacer|ThePacer|ThePacer|{3B8E5D17-C2A4-4F96-9E0B-71D4A6C3E852}|||
+ThePoolDeck|The Pool Deck EQ|The Pool Deck EQ|{5C0E8B14-92A3-4F6D-8E71-B3D4A6F20C58}|||
+TheSculptor|The Sculptor|The Sculptor|{7E1D3A52-5B1C-4C8E-9A57-2F0B6D4C91A3}|||
+TheSteward|The Steward|The Steward|{57FC55FB-C3ED-433F-B213-EFBE03688A30}|||
+TheWorkshop|The Workshop|The Workshop|{3B9F2C61-84D7-4E0A-B1C5-6A27D0E8F4B9}|a:The Workshop/VST3 Scan;a:The Workshop/pack-author.txt|d:The Workshop;a:The Workshop/IRs;a:The Workshop/NAMs;a:The Workshop/Patchbay|
+TheWyde|TheWyde|TheWyde|{7B15E6A3-D2F8-4C91-A0B4-5E83F1C97D26}|||
+TremGem|Trem~Gem|TremGem|Trem~Gem|||
+UltimateFX|UltimateFX|UltimateFX|{4463B672-04F3-46C7-8114-AA5DA0CD7D45}|||
+uF76|uF76|uF76|{63D058A0-40C2-4DDE-A325-A1237142C3E1}|||
+uFEQ|uFEQ|uFEQ|{3F9C51A7-D86E-4B20-A5C3-7E14F0B28D6E}|||
+uFxTuner|uFx Tuner|uFx Tuner|{5C2A7E14-9B3D-4F61-A8E2-1D07C4B95F3A}||d:uFx Presets/uFxTuner|

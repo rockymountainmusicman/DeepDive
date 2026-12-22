@@ -22,6 +22,9 @@ for p in "$from"/*; do
 done
 [ -d "$out/VST3" ] || [ -d "$out/Apps" ] || { echo "Nothing to install was found in $rel" >&2; exit 1; }
 find "$out/VST3" -name '*.so' -exec strip --strip-unneeded {} + 2>/dev/null || true
+# the uninstaller for all uFx Audio products, which install.sh puts in the applications menu
+un="$here/../uninstaller"; mkdir -p "$out/uFx Uninstaller"
+cp "$un/uninstall.sh" "$un/products.txt" "$un/version.txt" "$out/uFx Uninstaller/"; cp "$un/linux/uFx.png" "$out/uFx Uninstaller/icon.png"
 cp "$here/install.sh" "$out/"; chmod +x "$out/install.sh"
 tar -C "$work" -czf "dist/$file-Linux.tar.gz" "$file"
 rm -rf "$work"

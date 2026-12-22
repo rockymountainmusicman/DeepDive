@@ -5,6 +5,7 @@
 #   VST3        /Library/Audio/Plug-Ins/VST3/uFx Audio/
 #   Audio Unit  /Library/Audio/Plug-Ins/Components/        (macOS only finds Audio Units directly in this folder)
 #   app         /Applications/uFx Audio/                   (with a Desktop shortcut you can untick)
+#   uninstaller /Applications/uFx Audio/uFx Uninstaller.app, one for all uFx Audio products (an older one never replaces a newer one)
 # A copy of the VST3 that sits directly in the VST3 folder, from before the uFx Audio folder, is removed.
 set -euo pipefail
 rel="$1"; file="$2"; product="$3"; version="$4"
@@ -69,6 +70,12 @@ if [ ${#apps[@]} -gt 0 ]; then
     add_choice desktop "Desktop shortcut" "Puts a shortcut to the standalone app on your Desktop." desktop.pkg
 fi
 [ -n "$lines" ] || { echo "Nothing to install was found in $rel" >&2; exit 1; }
+
+bash "$here/../uninstaller/mac/make-app.sh" "$work/uninstaller"
+uv="$(cat "$here/../uninstaller/version.txt")"
+( id=com.ufxaudio; version="$uv"; make_part uninstaller "/Applications/uFx Audio" "" "$work/uninstaller/uFx Uninstaller.app" )
+lines="$lines<line choice=\"uninstaller\"/>"
+choices="$choices<choice id=\"uninstaller\" title=\"uFx Uninstaller\" description=\"Removes any or all uFx Audio products later. In Applications, in the uFx Audio folder.\" enabled=\"false\" selected=\"true\"><pkg-ref id=\"com.ufxaudio.uninstaller\"/></choice><pkg-ref id=\"com.ufxaudio.uninstaller\" version=\"$uv\">uninstaller.pkg</pkg-ref>"
 
 # the uFx Audio picture in the corner of the installer window
 mkdir -p "$work/resources"; cp "$here/uFx.png" "$work/resources/"
