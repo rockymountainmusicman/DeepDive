@@ -43,8 +43,11 @@ juce_add_plugin(DeepDive
     COMPANY_NAME "uFx"
     PLUGIN_MANUFACTURER_CODE uFx1
     PLUGIN_CODE DpDv
-    FORMATS VST3 Standalone
+    FORMATS VST3 Standalone AU
     PRODUCT_NAME "DeepDive"
+    BUNDLE_ID com.ufxaudio.deepdive
+    MICROPHONE_PERMISSION_ENABLED TRUE
+    MICROPHONE_PERMISSION_TEXT "DeepDive needs your audio input to process it."
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE

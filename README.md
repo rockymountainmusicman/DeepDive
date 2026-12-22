@@ -28,7 +28,7 @@ and check Steinberg's licence terms (GPLv3 or proprietary) before sharing a buil
 
 On every push GitHub Actions builds Windows, macOS and Linux, runs the engine test, has DeepDive run a Checkup on itself, and makes
 the Windows installer (`DeepDive-Setup.exe`, under the run's artifacts). The installer puts the VST3 in
-`Common Files\VST3`, and the app and `DeepDiveCli.exe` in `Program Files\DeepDive`.
+`Common Files\VST3\uFx Audio`, and the app and `DeepDiveCli.exe` in `Program Files\DeepDive`.
 
 ## Using it
 
@@ -142,3 +142,17 @@ With no measurement named it runs the Checkup. The exit code is 0 when everythin
   unsaved parameter, denormals).
 * `Source/host/` loads VST3s and wraps one as a device under test.
 * `Source/ui/` and `Source/PluginEditor.cpp` are the interface; `cli/Main.cpp` is the command-line runner.
+
+## Installing (Windows, Mac and Linux)
+
+Every push builds all three on GitHub. Open the run under **Actions** and download from its artifacts:
+
+- **DeepDive-Windows** (from *Build*): run `DeepDive-Setup.exe`. The VST3 goes to `C:\Program Files\Common Files\VST3\uFx Audio`, the app to
+  `C:\Program Files\uFx Audio`, with a Desktop shortcut if you want one.
+  A copy from before the uFx Audio folder is removed. The bare VST3 is in the download too.
+- **DeepDive-Mac** (from *Build Mac*): open `DeepDive-Mac.pkg`, for Intel and Apple Silicon, macOS 11 or later. It installs the VST3, the Audio
+  Unit (Logic, GarageBand), and the app in *Applications / uFx Audio* with a Desktop shortcut if you want one. It is not signed with an Apple developer account, so the first time macOS
+  blocks it: open *System Settings > Privacy & Security* and click *Open Anyway*.
+- **DeepDive-Linux** (from *Build*): unpack `DeepDive-Linux.tar.gz` and run `./install.sh`. The VST3 goes to `~/.vst3/uFx Audio`, the app to
+  the applications menu, with a Desktop shortcut if you want one.
+  `./install.sh --uninstall` removes it. Built on Ubuntu 24.04 (needs glibc 2.39 or later).

@@ -1,16 +1,29 @@
 name: Build
 
-on: [push, pull_request]
+# Windows and Linux. The Mac has its own workflow (build-mac.yml), so a shortage of GitHub's Mac machines cannot hold this up.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# a newer push to the same branch cancels the older run that is still going
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        include:
+          - { os: windows-latest, name: Windows }
+          - { os: ubuntu-24.04, name: Linux }
+    name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Linux deps
         if: runner.os == 'Linux'
@@ -23,10 +36,11 @@ jobs:
       - name: Configure
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
+      # 4 at a time: without a number, make starts every compile at once and Linux runs out of memory
       - name: Build
-        run: cmake --build build --config Release --parallel
+        run: cmake --build build --config Release --parallel 4
 
-      - name: Engine test
+      - name: Tests
         run: ctest --test-dir build -C Release --output-on-failure
 
       - name: DeepDive checks itself
@@ -36,33 +50,31 @@ jobs:
           VST=$(find build -type d -name DeepDive.vst3 | head -n 1)
           "$CLI" "$VST" --checkup --linear --html build/DeepDive-self-check.html
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: DeepDive-${{ matrix.os }}
-          path: |
-            build/DeepDive_artefacts/Release/VST3
-            build/DeepDive_artefacts/Release/Standalone
-            build/DeepDiveCli_artefacts/Release
-            build/DeepDive-self-check.html
+      - name: Linux package
+        if: runner.os == 'Linux'
+        run: bash installer/linux/make-tar.sh build/DeepDive_artefacts/Release DeepDive
 
       - name: Windows installer
         if: runner.os == 'Windows'
-        continue-on-error: true
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item -Recurse build/DeepDive_artefacts/Release/VST3 dist/VST3
-          if (Test-Path build/DeepDive_artefacts/Release/Standalone) { Copy-Item -Recurse build/DeepDive_artefacts/Release/Standalone dist/Standalone }
+          Copy-Item -Recurse build/DeepDive_artefacts/Release/Standalone dist/Standalone
           New-Item -ItemType Directory -Force dist/Cli | Out-Null
-          $cli = Get-ChildItem -Path build -Recurse -Filter DeepDiveCli.exe | Select-Object -First 1
-          if ($cli) { Copy-Item $cli.FullName dist/Cli/DeepDiveCli.exe }
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\DeepDive.iss
+          Copy-Item (Get-ChildItem -Path build -Recurse -Filter DeepDiveCli.exe | Select-Object -First 1).FullName dist/Cli/
+          $version = (Select-String -Path CMakeLists.txt -Pattern '^project\(DeepDive VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyVersion=$version" installer\DeepDive.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item installer/Output/DeepDive-Setup.exe dist/
 
-      - name: Upload installer
-        if: runner.os == 'Windows'
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
-          name: DeepDive-installer
-          path: installer/Output/DeepDive-Setup.exe
+          name: DeepDive-${{ matrix.name }}
+          path: |
+            dist/DeepDive-Setup.exe
+            dist/VST3
+            dist/DeepDive-Linux.tar.gz
+            build/DeepDiveCli_artefacts/Release
+            build/DeepDive-self-check.html
