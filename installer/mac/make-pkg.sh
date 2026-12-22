@@ -9,6 +9,7 @@
 set -euo pipefail
 rel="$1"; file="$2"; product="$3"; version="$4"
 id="com.ufxaudio.$(printf '%s' "$file" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')"
+here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d)"; pkgs="$work/pkgs"; mkdir -p "$pkgs" dist
 choices=""; lines=""
 
@@ -69,10 +70,15 @@ if [ ${#apps[@]} -gt 0 ]; then
 fi
 [ -n "$lines" ] || { echo "Nothing to install was found in $rel" >&2; exit 1; }
 
+# the uFx Audio picture in the corner of the installer window
+mkdir -p "$work/resources"; cp "$here/uFx.png" "$work/resources/"
+
 cat > "$work/distribution.xml" <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
   <title>$product</title>
+  <background file="uFx.png" mime-type="image/png" alignment="bottomleft" scaling="none"/>
+  <background-darkAqua file="uFx.png" mime-type="image/png" alignment="bottomleft" scaling="none"/>
   <options customize="always" require-scripts="false" hostArchitectures="arm64,x86_64"/>
   <domains enable_localSystem="true" enable_anywhere="false" enable_currentUserHome="false"/>
   <volume-check><allowed-os-versions><os-version min="11.0"/></allowed-os-versions></volume-check>
@@ -80,6 +86,6 @@ cat > "$work/distribution.xml" <<XML
   $choices
 </installer-gui-script>
 XML
-productbuild --distribution "$work/distribution.xml" --package-path "$pkgs" "dist/$file-Mac.pkg"
+productbuild --distribution "$work/distribution.xml" --package-path "$pkgs" --resources "$work/resources" "dist/$file-Mac.pkg"
 rm -rf "$work"
 echo "Made dist/$file-Mac.pkg"
