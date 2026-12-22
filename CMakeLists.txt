@@ -28,7 +28,8 @@ FetchContent_MakeAvailable(JUCE)
 # Optional app icon: a square PNG named icon.png next to this file.
 set(DD_ICON_ARGS "")
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/icon.png")
-    set(DD_ICON_ARGS ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/icon.png")
+    set(DD_ICON_ARGS ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/icon.png"
+                     ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/icons/icon-small.png")
 endif()
 
 set(DD_ENGINE
@@ -54,6 +55,14 @@ juce_add_plugin(DeepDive
     COPY_PLUGIN_AFTER_BUILD FALSE
     VST3_CATEGORIES Fx Analyzer
     ${DD_ICON_ARGS})
+
+# JUCE has just made an .ico or .icns from the PNGs. Use the hand-drawn ones instead: they have a simpler drawing for the
+# smallest sizes.
+get_target_property(DD_ICON_FILE DeepDive JUCE_ICON_FILE)
+if(DD_ICON_FILE)
+    get_filename_component(DD_ICON_EXT "${DD_ICON_FILE}" EXT)
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/icons/DeepDive${DD_ICON_EXT}" "${DD_ICON_FILE}" COPYONLY)
+endif()
 
 target_sources(DeepDive PRIVATE
     ${DD_ENGINE}
