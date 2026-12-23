@@ -47,8 +47,18 @@ jobs:
         shell: bash
         run: |
           CLI=$(find build -type f \( -name DeepDiveCli -o -name DeepDiveCli.exe \) | head -n 1)
-          VST=$(find build -type d -name DeepDive.vst3 | head -n 1)
+          VST=$(find build -type d -path '*/Release/*' -name DeepDive.vst3 | head -n 1)   # with an icon, JUCE also makes an empty Debug one
           "$CLI" "$VST" --checkup --linear --html build/DeepDive-self-check.html
+
+      # the app must offer ASIO: JUCE's ASIO code looks its drivers up under this registry key
+      - name: ASIO is in the app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $exe = "build/DeepDive_artefacts/Release/Standalone/DeepDive.exe"
+          $text = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes((Resolve-Path $exe)))
+          if (-not $text.Contains('software\asio'.ToCharArray() -join "`0")) { throw "no ASIO support in $exe" }
+          Write-Host "ASIO support found in $exe"
 
       - name: Linux package
         if: runner.os == 'Linux'
