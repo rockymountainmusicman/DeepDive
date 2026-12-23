@@ -1149,7 +1149,7 @@ DeepDiveEditor::DeepDiveEditor (DeepDiveProcessor& p) : AudioProcessorEditor (&p
 
     addAndMakeVisible (loadButton);
     loadButton.onClick = [this] { showLoadMenu(); };
-    addAndMakeVisible (nameLabel);
+    addChildComponent (nameLabel);      // kept for the text; the name is drawn large in the bar under the toolbar
     nameLabel.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     addAndMakeVisible (windowButton);
     windowButton.onClick = [this] { openPluginWindow(); };
@@ -1279,15 +1279,36 @@ bool DeepDiveEditor::launch (const juce::String& what, Work work)
     runButton.setButtonText ("Stop");
     auto ctx = makeContext();
     juce::Component::SafePointer<DeepDiveEditor> self (this);
-    worker = std::make_unique<dd::ui::Worker> ([self, ctx, work, dut]() mutable
+    const int serial = pluginSerial, tab = current;
+    const Stamp stamp { proc.getDescription().name, {},
+                        juce::String (ctx.sampleRate / 1000.0, 1) + " kHz, " + juce::String (ctx.blockSize) + " smp, "
+                          + juce::String (levelDb(), 1) + " dBFS" };
+    worker = std::make_unique<dd::ui::Worker> ([self, ctx, work, dut, serial, tab, stamp]() mutable
     {
         std::function<void()> done;
         try { done = work (ctx, *dut); }
         catch (...) { done = nullptr; }
-        juce::MessageManager::callAsync ([self, done]
+        juce::MessageManager::callAsync ([self, done, serial, tab, stamp]
         {
             if (self == nullptr) return;
-            if (done && ! self->cancelFlag.load()) done();
+            if (self->pluginSerial != serial)
+            {
+                // the plugin was swapped while this ran: these numbers belong to the old one, so they are dropped
+                self->jobFinished();
+                self->statusText = "Result dropped: the plugin changed during the measurement";
+                self->repaint();
+                return;
+            }
+            if (done && ! self->cancelFlag.load())
+            {
+                done();
+                if (tab >= 0 && tab < (int) self->stamps.size())
+                {
+                    auto st = stamp;
+                    st.when = juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H:%M:%S");
+                    self->stamps[(size_t) tab] = st;
+                }
+            }
             self->jobFinished();
         });
     });
@@ -1331,10 +1352,14 @@ void DeepDiveEditor::selectTab (int i)
     tabButtons[current]->setToggleState (true, juce::dontSendNotification);
     tabs[(size_t) current]->shown();
     saveUi();
+    repaint (0, 48, getWidth(), kIdBarHeight);    // the result stamp belongs to the tab
 }
 
 void DeepDiveEditor::pluginChanged()
 {
+    ++pluginSerial;                                      // anything still running belongs to the old plugin
+    if (busy) cancelFlag = true;
+    stamps.assign (tabs.size(), {});
     pluginWindow.reset();
     const auto& d = proc.getDescription();
     if (proc.hasPlugin())
@@ -1433,8 +1458,10 @@ void DeepDiveEditor::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (20.0f, juce::Font::bold));
     g.drawText ("DeepDive", 14, 0, 110, 48, juce::Justification::centredLeft);
 
+    paintIdentity (g, { 0, 48, getWidth(), kIdBarHeight });
+
     // progress / status line
-    auto line = juce::Rectangle<int> (getWidth() - 360, 54, 346, 24);
+    auto line = juce::Rectangle<int> (getWidth() - 360, 48 + kIdBarHeight + 6, 346, 24);
     if (busy)
     {
         g.setColour (raised);
@@ -1450,6 +1477,70 @@ void DeepDiveEditor::paint (juce::Graphics& g)
         g.setColour (dim);
         g.setFont (juce::FontOptions (12.0f));
         g.drawText (statusText, line, juce::Justification::centredRight);
+    }
+}
+
+// The bar under the toolbar: the plugin being tested, big enough to read on any screenshot, and on the right
+// which plugin, time and setup the result on this tab came from.
+void DeepDiveEditor::paintIdentity (juce::Graphics& g, juce::Rectangle<int> r)
+{
+    using namespace dd::ui::colours;
+    g.setColour (raised);
+    g.fillRect (r);
+    g.setColour (accent.withAlpha (0.6f));
+    g.fillRect (r.removeFromBottom (2));
+    r = r.reduced (14, 0);
+
+    const auto& d = proc.getDescription();
+    const bool has = proc.hasPlugin();
+    const juce::String name = has ? d.name : juce::String ("No plugin loaded");
+
+    // right side first: the result stamp for this tab
+    juce::String stampText;
+    juce::Colour stampColour = dim;
+    if (has && current >= 0 && current < (int) stamps.size() && current < (int) tabs.size())
+    {
+        const auto& st = stamps[(size_t) current];
+        const auto tabName = tabs[(size_t) current]->tabName();
+        if (st.plugin.isEmpty()) stampText = "No " + tabName + " result yet for " + name;
+        else
+        {
+            stampText = tabName + " result: " + st.plugin + "   " + st.when + "   " + st.setup;
+            stampColour = st.plugin == d.name ? text : red;
+        }
+    }
+    g.setFont (juce::FontOptions (13.0f));
+    const int stampW = juce::jmin (r.getWidth() / 2, juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), stampText) + 4);
+    g.setColour (stampColour);
+    g.drawText (stampText, r.removeFromRight (stampW), juce::Justification::centredRight, true);
+    r.removeFromRight (16);
+
+    g.setColour (dim);
+    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+    g.drawText ("TESTING", r.removeFromLeft (62), juce::Justification::centredLeft);
+    g.setColour (has ? text : dim);
+    g.setFont (juce::FontOptions (22.0f, juce::Font::bold));
+    const int nameW = juce::jmin (r.getWidth(), juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), name) + 6);
+    g.drawText (name, r.removeFromLeft (nameW), juce::Justification::centredLeft, true);
+    if (has)
+    {
+        juce::String extra;
+        if (d.manufacturerName.isNotEmpty()) extra << d.manufacturerName;
+        if (d.version.isNotEmpty()) extra << (extra.isEmpty() ? "" : "   ") << "v" << d.version;
+        const auto file = juce::File (proc.getPluginPath()).getFileName();
+        if (file.isNotEmpty()) extra << (extra.isEmpty() ? "" : "   ") << file;
+        // the running instance names itself: if that isn't the plugin the file says, a screenshot would mislead
+        if (auto* live = proc.getLive())
+            if (live->getName().isNotEmpty() && live->getName() != d.name)
+            {
+                g.setColour (red);
+                g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+                g.drawText ("the running plugin calls itself \"" + live->getName() + "\"", r.withTrimmedLeft (12), juce::Justification::centredLeft, true);
+                return;
+            }
+        g.setColour (dim);
+        g.setFont (juce::FontOptions (13.0f));
+        g.drawText (extra, r.withTrimmedLeft (12), juce::Justification::centredLeft, true);
     }
 }
 
@@ -1480,6 +1571,7 @@ void DeepDiveEditor::resized()
     top.removeFromRight (6);
     nameLabel.setBounds (top);
 
+    r.removeFromTop (kIdBarHeight);
     auto tabRow = r.removeFromTop (36).reduced (8, 6);
     for (auto* b : tabButtons)
     {

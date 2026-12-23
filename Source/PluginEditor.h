@@ -64,6 +64,14 @@ private:
     std::atomic<float> progress { 0.0f };
     bool busy = false;
     juce::String busyText, statusText;
+
+    // Which plugin the numbers on screen belong to. Every load or unload bumps pluginSerial: a measurement started
+    // before it is thrown away when it finishes, so an old result can never show under a newly loaded plugin.
+    struct Stamp { juce::String plugin, when, setup; };
+    std::vector<Stamp> stamps;                  // one per tab: the plugin, time and setup of the result it shows
+    int pluginSerial = 0;
+    static constexpr int kIdBarHeight = 40;
+    void paintIdentity (juce::Graphics&, juce::Rectangle<int>);
     int lastChange = -1;
     juce::uint32 lastChangeTime = 0;
 
