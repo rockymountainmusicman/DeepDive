@@ -17,7 +17,7 @@ namespace
 {
 void usage()
 {
-    std::cout << "DeepDiveCli - plugin analyzer by uFx\n\n"
+    std::cout << "DeepDiveCli - plugin analyzer by Umberfield\n\n"
                  "  DeepDiveCli <plugin.vst3> [options]\n\n"
                  "  --checkup      health check (default when nothing else is asked for)\n"
                  "  --linear       frequency, phase, group delay, latency\n"

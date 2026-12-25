@@ -69,7 +69,7 @@ jobs:
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\uninstaller\windows\uFxUninstaller.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\uninstaller\windows\UmberfieldUninstaller.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item -Recurse build/DeepDive_artefacts/Release/VST3 dist/VST3

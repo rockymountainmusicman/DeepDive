@@ -1,11 +1,12 @@
 #!/bin/bash
-# The uFx Uninstaller for Linux, and the part of the Mac uninstaller that finds and removes files. Written for bash 3.2 (the Mac's).
+# The Umberfield Uninstaller for Linux, and the part of the Mac uninstaller that finds and removes files. Written for bash 3.2 (the Mac's).
 #   uninstall.sh                      asks what to remove (in windows if zenity is there, else in the terminal)
-#   uninstall.sh list                 the uFx Audio products found here: id|name
+#   uninstall.sh list                 the Umberfield Audio products found here: id|name
 #   uninstall.sh show CLASS ID...     what is there. CLASS: programs system settings library sessions
 #   uninstall.sh zip FILE CLASS,.. ID...   saves library and/or sessions in a new zip, and checks it
 #   uninstall.sh remove CLASS ID...   removes it; library and sessions go to the Trash. "system" (Mac) needs root
-#   uninstall.sh finish               removes the empty uFx folders, and this uninstaller once no product is left
+#   uninstall.sh finish               removes the empty Umberfield folders, and this uninstaller once no product is left
+# The maker was called uFx Audio before: what is still in the old uFx folders is found and removed as well.
 # It only touches the places in products.txt and the ones built below. It never follows a link out of them.
 set -uo pipefail
 export LC_ALL="${LC_ALL:-${LANG:-C.UTF-8}}"
@@ -22,14 +23,14 @@ xdg_dir() {   # the user's own Documents or Desktop folder, wherever they put it
 }
 if [ -n "$mac" ]; then
     appdata="$home/Library"; docs="$home/Documents"; desk="$home/Desktop"
-    vst3="/Library/Audio/Plug-Ins/VST3"; au="/Library/Audio/Plug-Ins/Components"; apps="/Applications/uFx Audio"; menu=""
+    vst3="/Library/Audio/Plug-Ins/VST3"; au="/Library/Audio/Plug-Ins/Components"; apps="/Applications/Umberfield Audio"; oldapps="/Applications/uFx Audio"; menu=""
 else
     data="${XDG_DATA_HOME:-$home/.local/share}"; data="${data%/}"
     appdata="$home/.config"; docs="$(xdg_dir DOCUMENTS Documents)"; desk="$(xdg_dir DESKTOP Desktop)"
-    vst3="$home/.vst3"; au=""; apps="$data/uFx Audio"; menu="$data/applications"
+    vst3="$home/.vst3"; au=""; apps="$data/Umberfield Audio"; oldapps="$data/uFx Audio"; menu="$data/applications"
 fi
-self_name="uFx Uninstaller"
-vendors='uFx|uFx Audio|SparkAudio|(OctaveFuzz|GoldDrive|TheHorseman|TheKing|TheSculptor|TheSteward|TheWorkshop|uF76) Audio'
+self_name="Umberfield Uninstaller"; old_name="uFx Uninstaller"
+vendors='Umberfield Audio|uFx|uFx Audio|SparkAudio|(OctaveFuzz|GoldDrive|TheHorseman|TheKing|TheSculptor|TheSteward|TheWorkshop|uF76) Audio'
 
 # ---- the products
 P_ID=""; P_NAME=""; P_FILE=""; P_SET=""; P_LIB=""; P_SES=""
@@ -68,16 +69,17 @@ paths() {     # CLASS: what the loaded product has, one path on each line
     case "$1" in
     programs)                                  # what the user can remove without a password
         if [ -n "$mac" ]; then
-            if [ -L "$desk/$f" ]; then case "$(readlink "$desk/$f")" in "$apps/"*) echo "$desk/$f";; esac; fi
-            emit_ours "$home/Library/Audio/Plug-Ins/VST3/$f.vst3" "$home/Library/Audio/Plug-Ins/VST3/uFx Audio/$f.vst3" \
+            if [ -L "$desk/$f" ]; then case "$(readlink "$desk/$f")" in "$apps/"*|"$oldapps/"*) echo "$desk/$f";; esac; fi
+            emit_ours "$home/Library/Audio/Plug-Ins/VST3/$f.vst3" "$home/Library/Audio/Plug-Ins/VST3/Umberfield Audio/$f.vst3" \
+                      "$home/Library/Audio/Plug-Ins/VST3/uFx Audio/$f.vst3" \
                       "$home/Library/Audio/Plug-Ins/Components/$f.component"
         else
-            emit "$vst3/uFx Audio/$f.vst3"; emit_ours "$vst3/$f.vst3"
-            emit "$apps/$f" "$menu/$(desktop_id "$f")" "$desk/$(desktop_id "$f")"
+            emit "$vst3/Umberfield Audio/$f.vst3" "$vst3/uFx Audio/$f.vst3"; emit_ours "$vst3/$f.vst3"
+            emit "$apps/$f" "$oldapps/$f" "$menu/$(desktop_id "$f")" "$desk/$(desktop_id "$f")"
         fi;;
     system)                                    # Mac: what the installer put there as administrator
         [ -n "$mac" ] || return 0
-        emit "$vst3/uFx Audio/$f.vst3" "$apps/$f.app"; emit_ours "$vst3/$f.vst3" "$au/$f.component";;
+        emit "$vst3/Umberfield Audio/$f.vst3" "$vst3/uFx Audio/$f.vst3" "$apps/$f.app" "$oldapps/$f.app"; emit_ours "$vst3/$f.vst3" "$au/$f.component";;
     settings)
         expand "$P_SET"
         if [ -n "$mac" ]; then
@@ -85,7 +87,7 @@ paths() {     # CLASS: what the loaded product has, one path on each line
                  "$appdata/HTTPStorages/$b" "$appdata/Saved Application State/$b.savedState" "$appdata/WebKit/$b"
         else emit "$appdata/$f.settings"; fi;;
     library)
-        emit "$docs/uFx Presets/$n"; [ "$n" = "$f" ] || emit "$docs/uFx Presets/$f"
+        for b in "Umberfield Presets" "uFx Presets"; do emit "$docs/$b/$n"; [ "$n" = "$f" ] || emit "$docs/$b/$f"; done
         expand "$P_LIB";;
     sessions) expand "$P_SES";;
     *) echo "Unknown class: $1" >&2; return 1;;
@@ -100,9 +102,9 @@ found() { local id; for id in $(ids); do load "$id" || continue
 allowed() {   # the last check before anything goes: a full path, strictly inside one of the places we use
     case "/$1/" in */../*|*/./*|*//?*//*) return 1;; esac
     local base
-    for base in "$appdata" "$docs" "$desk" "$vst3" "$apps" "$menu" "$au" "$home/Library/Audio/Plug-Ins"; do
+    for base in "$appdata" "$docs" "$desk" "$vst3" "$apps" "$oldapps" "$menu" "$au" "$home/Library/Audio/Plug-Ins"; do
         [ -n "$base" ] || continue
-        case "$1" in "$base/"?*) [ "$1" != "$vst3/uFx Audio" ] && return 0;; esac
+        case "$1" in "$base/"?*) [ "$1" != "$vst3/Umberfield Audio" ] && [ "$1" != "$vst3/uFx Audio" ] && return 0;; esac
     done
     return 1
 }
@@ -144,24 +146,24 @@ remove() {    # CLASS ID...
                     each_line wipe < <(paths programs);;
             *) echo "Unknown class: $class" >&2; failed=1; return;;
         esac
-        for x in "$appdata/$P_FILE" "$appdata/Application Support/$P_FILE" "$docs/uFx Presets"; do prune "$x"; done
+        for x in "$appdata/$P_FILE" "$appdata/Application Support/$P_FILE" "$docs/Umberfield Presets" "$docs/uFx Presets"; do prune "$x"; done
     done
-    for x in "$appdata/uFx" "$appdata/uFx Audio"; do prune "$x"; done
+    for x in "$appdata/uFx" "$appdata/uFx Audio" "$appdata/Umberfield Audio"; do prune "$x"; done
 }
 
 any_installed() { local id; for id in $(ids); do load "$id" && installed && return 0; done
                   # something newer than this list may live in our folders too
-                  local p; for p in "$vst3/uFx Audio"/*.vst3 "$apps"/*; do there "$p" || continue
-                      case "$(basename "$p")" in "$self_name"|"$self_name.app") ;; *) return 0;; esac; done; return 1; }
+                  local p; for p in "$vst3/Umberfield Audio"/*.vst3 "$vst3/uFx Audio"/*.vst3 "$apps"/* "$oldapps"/*; do there "$p" || continue
+                      case "$(basename "$p")" in "$self_name"|"$self_name.app"|"$old_name"|"$old_name.app") ;; *) return 0;; esac; done; return 1; }
 finish() {
     if ! any_installed; then
         if [ -n "$mac" ]; then
-            [ "$(id -u)" = 0 ] && { wipe "$apps/$self_name.app"; pkgutil --forget com.ufxaudio.uninstaller >/dev/null 2>&1; }
+            [ "$(id -u)" = 0 ] && { wipe "$apps/$self_name.app"; there "$oldapps/$old_name.app" && wipe "$oldapps/$old_name.app"; pkgutil --forget com.ufxaudio.uninstaller >/dev/null 2>&1; }
         else
-            local p; for p in "$apps/$self_name" "$menu/ufxaudio-uninstaller.desktop"; do there "$p" && wipe "$p"; done
+            local p; for p in "$apps/$self_name" "$oldapps/$old_name" "$menu/ufxaudio-uninstaller.desktop"; do there "$p" && wipe "$p"; done
         fi
     fi
-    prune "$vst3/uFx Audio"; prune "$apps"
+    prune "$vst3/Umberfield Audio"; prune "$vst3/uFx Audio"; prune "$apps"; prune "$oldapps"
 }
 
 # ---- saving in a zip
@@ -180,13 +182,13 @@ save_zip() {  # FILE CLASSES ID...
         done
     done
     cat > "$stage/z/HOW TO RESTORE.txt" <<TXT
-Your uFx Audio files, saved by the uFx Uninstaller on $(date +%Y-%m-%d).
+Your Umberfield Audio files, saved by the Umberfield Uninstaller on $(date +%Y-%m-%d).
 
 To put them back, copy what is inside each folder of this zip to:
   Documents   $docs
   App data    $appdata
 
-Presets are in "Documents/uFx Presets", The Workshop's rigs in "Documents/The Workshop" and its NAMs, IRs and
+Presets are in "Documents/Umberfield Presets" (older ones in "Documents/uFx Presets"), The Workshop's rigs in "Documents/The Workshop" and its NAMs, IRs and
 patches in "App data/The Workshop". Modular DAW sessions, with their recordings, are in "Documents/Modular DAW".
 TXT
     n="$(find -L "$stage/z" -type f | wc -l | tr -d ' ')"
@@ -210,7 +212,7 @@ PY
     if [ "${m:-none}" = "$n" ] && mv "$stage/out.zip" "$out"; then rm -rf "$stage"; echo "Saved $((n - 1)) files in $out"; return 0; fi
     rm -rf "$stage"; echo "The zip could not be made (is the disk full, or a file in use?)" >&2; return 1
 }
-zip_name() { local n; n="$desk/uFx Audio backup $(date +%Y-%m-%d)"; [ -d "$desk" ] || n="$home/uFx Audio backup $(date +%Y-%m-%d)"
+zip_name() { local n; n="$desk/Umberfield Audio backup $(date +%Y-%m-%d)"; [ -d "$desk" ] || n="$home/Umberfield Audio backup $(date +%Y-%m-%d)"
              local f="$n.zip" i=2; while there "$f"; do f="$n ($i).zip"; i=$((i + 1)); done; printf '%s\n' "$f"; }
 size_of() {   # CLASS ID... -> "12 files, 3.4M", or nothing
     local class="$1" id p n=0 k=0 a; shift
@@ -230,10 +232,10 @@ choose_products() {
         rows=(FALSE all "Everything")
         while IFS='|' read -r id name; do rows+=(FALSE "$id" "$name"); done < <(found)
         zenity --list --checklist --title="$self_name" --width=460 --height=560 --text="Tick what you want to remove. Close your DAW first." \
-            --column="" --column=id --column="uFx Audio product" --hide-column=2 --print-column=2 --separator=$'\n' "${rows[@]}" 2>/dev/null
+            --column="" --column=id --column="Umberfield Audio product" --hide-column=2 --print-column=2 --separator=$'\n' "${rows[@]}" 2>/dev/null
         return
     fi
-    { echo; echo "uFx Audio products on this computer (close your DAW first):"; echo; } >&2
+    { echo; echo "Umberfield Audio products on this computer (close your DAW first):"; echo; } >&2
     while IFS='|' read -r id name; do i=$((i + 1)); rows+=("$id"); printf '  %2d  %s\n' "$i" "$name" >&2; done < <(found)
     printf '\nNumbers to remove (for example 1 4 7), "all", or Enter to stop: ' >&2
     read -r line || return 1
@@ -265,7 +267,7 @@ ask() {
         command -v gnome-terminal >/dev/null && exec gnome-terminal -- bash "$here/uninstall.sh"
         echo "Run this in a terminal: $here/uninstall.sh" >&2; exit 1
     fi
-    [ -n "$(found)" ] || { say "No uFx Audio products were found for this user."; return 0; }
+    [ -n "$(found)" ] || { say "No Umberfield Audio products were found for this user."; return 0; }
     local picked lib=keep ses=keep s zipc="" out="" sum id todo="" p
     picked="$(choose_products)" || return 0
     [ -n "$picked" ] || return 0
@@ -299,7 +301,7 @@ Nothing was removed."; rm -f "$log"; return 1; fi
       [ $ses = keep ] || remove sessions "$@"
       finish; } > "$log" 2>&1
     [ -n "$gui" ] || cat "$log"
-    if [ "$failed" = 0 ]; then s="Done. The uFx Audio products you picked are gone."; else s="Some things could not be removed. Close your DAW and any uFx app, then try again:
+    if [ "$failed" = 0 ]; then s="Done. The Umberfield Audio products you picked are gone."; else s="Some things could not be removed. Close your DAW and any Umberfield app, then try again:
 $(grep -E '^(Could not|Left alone)' "$log")"; fi
     [ -z "$out" ] || s="$s
 
@@ -313,10 +315,10 @@ What you removed of your own files is in the Trash until you empty it."
 
 main() {
     [ -f "$list" ] || { echo "products.txt is missing next to uninstall.sh" >&2; return 1; }
-    [ -n "$mac" ] || [ "$(id -u)" != 0 ] || [ -n "${UFX_ALLOW_ROOT:-}" ] || { echo "Run this as yourself, not as root: uFx Audio products are installed for one user." >&2; return 1; }
+    [ -n "$mac" ] || [ "$(id -u)" != 0 ] || [ -n "${UFX_ALLOW_ROOT:-}" ] || { echo "Run this as yourself, not as root: Umberfield Audio products are installed for one user." >&2; return 1; }
     local cmd="${1:-}"; [ $# -gt 0 ] && shift
     case "$cmd" in
-        "") [ -z "$mac" ] || { echo "On a Mac, open uFx Uninstaller in Applications / uFx Audio." >&2; return 1; }; ask;;
+        "") [ -z "$mac" ] || { echo "On a Mac, open Umberfield Uninstaller in Applications / Umberfield Audio." >&2; return 1; }; ask;;
         list) found;;
         show) local c="${1:?}" id; shift; for id in "$@"; do load "$id" && paths "$c"; done;;
         size) size_of "$@";;

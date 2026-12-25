@@ -41,7 +41,7 @@ set(DD_ENGINE
     Source/engine/Report.h)
 
 juce_add_plugin(DeepDive
-    COMPANY_NAME "uFx"
+    COMPANY_NAME "Umberfield Audio"
     PLUGIN_MANUFACTURER_CODE uFx1
     PLUGIN_CODE DpDv
     FORMATS VST3 Standalone AU
@@ -100,7 +100,7 @@ if(WIN32)
 endif()
 
 # Command-line runner: DeepDiveCli <plugin.vst3> --checkup --html report.html  (exit code 1 when a check fails)
-juce_add_console_app(DeepDiveCli PRODUCT_NAME "DeepDiveCli" COMPANY_NAME "uFx")
+juce_add_console_app(DeepDiveCli PRODUCT_NAME "DeepDiveCli" COMPANY_NAME "Umberfield Audio")
 target_sources(DeepDiveCli PRIVATE cli/Main.cpp ${DD_ENGINE} Source/host/PluginDut.h Source/host/PluginHost.h)
 target_compile_definitions(DeepDiveCli PRIVATE
     JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_PLUGINHOST_VST3=1 JUCE_DISPLAY_SPLASH_SCREEN=0)

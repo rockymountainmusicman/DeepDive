@@ -69,7 +69,7 @@ inline std::string toJson (const Report& r)
 {
     using namespace json;
     std::ostringstream o;
-    o << "{\n  \"tool\": \"DeepDive by uFx\",\n";
+    o << "{\n  \"tool\": \"DeepDive by Umberfield\",\n";
     o << "  \"plugin\": {\"name\": " << str (r.pluginName) << ", \"vendor\": " << str (r.pluginVendor) << ", \"version\": " << str (r.pluginVersion) << "},\n";
     o << "  \"date\": " << str (r.date) << ", \"sampleRate\": " << num (r.sampleRate) << ", \"blockSize\": " << r.blockSize << ", \"channels\": " << r.channels;
     if (! r.settingsNote.empty()) o << ", \"note\": " << str (r.settingsNote);
@@ -347,7 +347,7 @@ inline std::string toHtml (const Report& r)
         if (! r.null->freq.empty())
             o << chart ("Residual vs frequency", { { r.null->freq, r.null->residualDb, "#ffc34d", "" } }, 20, r.sampleRate / 2, -160, 10, true, "dB", ticks (-160, 0, 20), freqTicks (r.sampleRate / 2));
     }
-    o << "<p class='sub' style='margin-top:30px'>Made with DeepDive by uFx Audio.</p></body></html>";
+    o << "<p class='sub' style='margin-top:30px'>Made with DeepDive by Umberfield Audio.</p></body></html>";
     return o.str();
 }
 

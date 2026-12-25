@@ -1,6 +1,6 @@
--- uFx Uninstaller for the Mac: asks what to remove. uninstall.sh (in this app's Resources) finds and removes the files.
+-- Umberfield Uninstaller for the Mac: asks what to remove. uninstall.sh (in this app's Resources) finds and removes the files.
 -- For tests: osascript main.scpt <path of uninstall.sh> <library: keep|zip|remove> <sessions: the same> <ids or "all"> runs without questions.
-property appTitle : "uFx Uninstaller"
+property appTitle : "Umberfield Uninstaller"
 
 on lines_of(t)
 	if t is "" then return {}
@@ -39,7 +39,7 @@ on run argv
 	-- what is here
 	set found to lines_of(core(tool, "list"))
 	if found is {} then
-		if not quiet then display dialog "No uFx Audio products were found on this Mac." with title appTitle buttons {"OK"} default button 1
+		if not quiet then display dialog "No Umberfield Audio products were found on this Mac." with title appTitle buttons {"OK"} default button 1
 		return "nothing"
 	end if
 	set theNames to {}
@@ -120,7 +120,7 @@ on run argv
 		if quiet then
 			do shell script "sudo -n " & asRoot
 		else
-			do shell script asRoot with administrator privileges with prompt "uFx Uninstaller needs your password to remove plugins and apps."
+			do shell script asRoot with administrator privileges with prompt "Umberfield Uninstaller needs your password to remove plugins and apps."
 		end if
 	on error e number n
 		if n is -128 then return "stopped"
@@ -159,9 +159,9 @@ on run argv
 	end try
 
 	if problems is {} then
-		set msg to "Done. The uFx Audio products you picked are gone."
+		set msg to "Done. The Umberfield Audio products you picked are gone."
 	else
-		set msg to "Some things could not be removed. Close your DAW and any uFx app, then try again." & return & return & joined(problems, return)
+		set msg to "Some things could not be removed. Close your DAW and any Umberfield app, then try again." & return & return & joined(problems, return)
 	end if
 	if zipFile is not "" then set msg to msg & return & return & "Your files are saved in:" & return & zipFile
 	if ownPart is not {} then set msg to msg & return & return & "What you removed of your own files is in the Trash until you empty it."

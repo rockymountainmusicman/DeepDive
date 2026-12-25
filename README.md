@@ -1,9 +1,9 @@
 # DeepDive
 
-A plugin analyzer by uFx. Load any VST3 effect and DeepDive measures what it does to audio: frequency and phase response,
+A plugin analyzer by Umberfield. Load any VST3 effect and DeepDive measures what it does to audio: frequency and phase response,
 harmonics, aliasing, dynamics, latency and CPU. It also runs a **Checkup** that tells you what's wrong with a plugin, not just how
 it measures. It comes as a standalone app, a VST3 (so you can use it inside your DAW) and a command-line runner for batch checks
-and CI. Built with JUCE 8, like the other uFx plugins.
+and CI. Built with JUCE 8, like the other Umberfield plugins.
 
 DeepDive is an independent design. It is not affiliated with or endorsed by any other plugin maker.
 
@@ -28,7 +28,7 @@ Steinberg's proprietary licence: a closed-source release needs Steinberg's signe
 
 On every push GitHub Actions builds Windows, macOS and Linux, runs the engine test, has DeepDive run a Checkup on itself, and makes
 the Windows installer (`DeepDive-Setup.exe`, under the run's artifacts). The installer puts the VST3 in
-`Common Files\VST3\uFx Audio`, and the app and `DeepDiveCli.exe` in `Program Files\DeepDive`.
+`Common Files\VST3\Umberfield Audio`, and the app and `DeepDiveCli.exe` in `Program Files\DeepDive`.
 
 ## Using it
 
@@ -116,7 +116,7 @@ DeepDiveCli <plugin.vst3> [--checkup] [--linear] [--harmonics] [--dynamics] [--a
 ```
 
 With no measurement named it runs the Checkup. The exit code is 0 when everything passes, 1 when a check fails (or warns, with
-`--strict`), 2 when the plugin can't be loaded. That makes it a test step for any uFx plugin's GitHub build, for example:
+`--strict`), 2 when the plugin can't be loaded. That makes it a test step for any Umberfield plugin's GitHub build, for example:
 
 ```yaml
       - name: DeepDive Checkup
@@ -147,12 +147,12 @@ With no measurement named it runs the Checkup. The exit code is 0 when everythin
 
 Every push builds all three on GitHub. Open the run under **Actions** and download from its artifacts:
 
-- **DeepDive-Windows** (from *Build*): run `DeepDive-Setup.exe`. The VST3 goes to `C:\Program Files\Common Files\VST3\uFx Audio`, the app to
-  `C:\Program Files\uFx Audio`, with a Desktop shortcut if you want one.
-  A copy from before the uFx Audio folder is removed. The bare VST3 is in the download too.
+- **DeepDive-Windows** (from *Build*): run `DeepDive-Setup.exe`. The VST3 goes to `C:\Program Files\Common Files\VST3\Umberfield Audio`, the app to
+  `C:\Program Files\Umberfield Audio`, with a Desktop shortcut if you want one.
+  A copy from before the Umberfield Audio folder is removed. The bare VST3 is in the download too.
 - **DeepDive-Mac** (from *Build Mac*): open `DeepDive-Mac.pkg`, for Intel and Apple Silicon, macOS 11 or later. It installs the VST3, the Audio
-  Unit (Logic, GarageBand), and the app in *Applications / uFx Audio* with a Desktop shortcut if you want one. It is not signed with an Apple developer account, so the first time macOS
+  Unit (Logic, GarageBand), and the app in *Applications / Umberfield Audio* with a Desktop shortcut if you want one. It is not signed with an Apple developer account, so the first time macOS
   blocks it: open *System Settings > Privacy & Security* and click *Open Anyway*.
-- **DeepDive-Linux** (from *Build*): unpack `DeepDive-Linux.tar.gz` and run `./install.sh`. The VST3 goes to `~/.vst3/uFx Audio`, the app to
+- **DeepDive-Linux** (from *Build*): unpack `DeepDive-Linux.tar.gz` and run `./install.sh`. The VST3 goes to `~/.vst3/Umberfield Audio`, the app to
   the applications menu, with a Desktop shortcut if you want one.
   `./install.sh --uninstall` removes it. Built on Ubuntu 24.04 (needs glibc 2.39 or later).

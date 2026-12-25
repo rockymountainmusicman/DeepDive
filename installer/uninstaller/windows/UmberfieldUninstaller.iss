@@ -1,17 +1,18 @@
-; uFx Uninstaller for Windows (Inno Setup 6). It installs nothing: its wizard finds uFx Audio products and removes the ones you pick.
-; Every product's installer puts the finished program in C:\Program Files\uFx Audio, with a Start menu entry in the uFx Audio folder.
+; Umberfield Uninstaller for Windows (Inno Setup 6). It installs nothing: its wizard finds Umberfield Audio products and removes the ones you pick.
+; Every product's installer puts the finished program in C:\Program Files\Umberfield Audio, with a Start menu entry in the Umberfield Audio folder.
+; The maker was called uFx Audio before: what is still in the old uFx Audio folders is found and removed as well.
 ; Without questions (used by the tests):
-;   "uFx Uninstaller.exe" /VERYSILENT /PRODUCTS=all|TheKing,Oxyde /LIBRARY=keep|zip|remove /SESSIONS=keep|zip|remove /POWER=restore|keep
+;   "Umberfield Uninstaller.exe" /VERYSILENT /PRODUCTS=all|TheKing,Oxyde /LIBRARY=keep|zip|remove /SESSIONS=keep|zip|remove /POWER=restore|keep
 #define VersionFile FileOpen(AddBackslash(SourcePath) + "..\version.txt")
 #define MyVersion Trim(FileRead(VersionFile))
 #expr FileClose(VersionFile)
 
 [Setup]
 AppId=uFxAudio.Uninstaller
-AppName=uFx Uninstaller
+AppName=Umberfield Uninstaller
 AppVersion={#MyVersion}
 VersionInfoVersion={#MyVersion}
-AppPublisher=uFx Audio
+AppPublisher=Umberfield Audio
 CreateAppDir=no
 Uninstallable=no
 PrivilegesRequired=admin
@@ -19,9 +20,9 @@ UsedUserAreasWarning=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=Output
-OutputBaseFilename=uFx Uninstaller
-SetupIconFile=..\..\uFx.ico
-WizardSmallImageFile=..\..\uFx-wizard.bmp,..\..\uFx-wizard-2x.bmp
+OutputBaseFilename=Umberfield Uninstaller
+SetupIconFile=..\..\Umberfield.ico
+WizardSmallImageFile=..\..\Umberfield-wizard.bmp,..\..\Umberfield-wizard-2x.bmp
 WizardStyle=modern
 DisableWelcomePage=yes
 CloseApplications=no
@@ -32,8 +33,8 @@ Source: "..\products.txt"; Flags: dontcopy
 Source: "helper.ps1"; Flags: dontcopy
 
 [Messages]
-SetupAppTitle=uFx Uninstaller
-SetupWindowTitle=uFx Uninstaller
+SetupAppTitle=Umberfield Uninstaller
+SetupWindowTitle=Umberfield Uninstaller
 ButtonInstall=&Remove
 WizardReady=Ready to remove
 ReadyLabel1=Nothing has been removed yet. This is everything that will go:
@@ -48,7 +49,7 @@ FinishedHeadingLabel=Finished
 FinishedLabelNoIcons=Done.
 FinishedLabel=Done.
 ClickFinish=Click Finish to close.
-ExitSetupTitle=Leave uFx Uninstaller
+ExitSetupTitle=Leave Umberfield Uninstaller
 ExitSetupMessage=Leave now? Nothing has been removed.
 
 [Code]
@@ -59,7 +60,7 @@ type
 
 const
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\';
-  Vendors = 'uFx|uFx Audio|SparkAudio|OctaveFuzz Audio|GoldDrive Audio|TheHorseman Audio|TheKing Audio|TheSculptor Audio|TheSteward Audio|TheWorkshop Audio|uF76 Audio|';
+  Vendors = 'Umberfield Audio|uFx|uFx Audio|SparkAudio|OctaveFuzz Audio|GoldDrive Audio|TheHorseman Audio|TheKing Audio|TheSculptor Audio|TheSteward Audio|TheWorkshop Audio|uF76 Audio|';
 
 var
   Products: array of TProduct;
@@ -133,7 +134,15 @@ begin
   if DirExists(Bundle) and Ours(Bundle) then AddIf(L, Bundle);
 end;
 
-{ a shortcut is ours if it leads into the uFx Audio folder }
+function Wide(const T: String): String;      { the text as a shortcut stores it: two bytes for each letter }
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 1 to Length(T) do Result := Result + T[I] + #0;
+end;
+
+{ a shortcut is ours if it leads into the Umberfield Audio folder, or the uFx Audio folder from before }
 procedure AddShortcut(L: TStringList; const Lnk: String);
 var
   Raw: AnsiString;
@@ -141,7 +150,7 @@ var
 begin
   if not LoadStringFromFile(Lnk, Raw) then Exit;
   S := String(Raw);
-  if (Pos('\uFx Audio\', S) > 0) or (Pos('u'#0'F'#0'x'#0' '#0'A'#0'u'#0'd'#0'i'#0'o'#0, S) > 0) then AddIf(L, Lnk);
+  if (Pos('\Umberfield Audio\', S) > 0) or (Pos('\uFx Audio\', S) > 0) or (Pos(Wide('Umberfield Audio'), S) > 0) or (Pos(Wide('uFx Audio'), S) > 0) then AddIf(L, Lnk);
 end;
 
 procedure AddPlaces(L: TStringList; Places: String);
@@ -163,12 +172,17 @@ var
 begin
   F := P.FileName;
   if Kind = 'programs' then begin
+    AddIf(L, ExpandConstant('{commoncf64}\VST3\Umberfield Audio\') + F + '.vst3');
     AddIf(L, ExpandConstant('{commoncf64}\VST3\uFx Audio\') + F + '.vst3');
     AddOurs(L, ExpandConstant('{commoncf64}\VST3\') + F + '.vst3');
     AddOurs(L, ExpandConstant('{localappdata}\Programs\Common\VST3\') + F + '.vst3');
+    AddOurs(L, ExpandConstant('{localappdata}\Programs\Common\VST3\Umberfield Audio\') + F + '.vst3');
     AddOurs(L, ExpandConstant('{localappdata}\Programs\Common\VST3\uFx Audio\') + F + '.vst3');
+    AddIf(L, ExpandConstant('{commonpf64}\Umberfield Audio\') + F);
     AddIf(L, ExpandConstant('{commonpf64}\uFx Audio\') + F);
+    AddShortcut(L, ExpandConstant('{commonprograms}\Umberfield Audio\') + P.Title + '.lnk');
     AddShortcut(L, ExpandConstant('{commonprograms}\uFx Audio\') + P.Title + '.lnk');
+    AddShortcut(L, ExpandConstant('{commonprograms}\Umberfield Audio\') + P.Title + ' Manual.lnk');
     AddShortcut(L, ExpandConstant('{commonprograms}\uFx Audio\') + P.Title + ' Manual.lnk');
     AddShortcut(L, ExpandConstant('{commondesktop}\') + P.Title + '.lnk');
     AddShortcut(L, ExpandConstant('{commondesktop}\') + P.Title + ' Manual.lnk');
@@ -178,7 +192,9 @@ begin
     AddPlaces(L, P.Settings);
   end;
   if Kind = 'library' then begin
+    AddIf(L, ExpandConstant('{userdocs}\Umberfield Presets\') + P.Title);
     AddIf(L, ExpandConstant('{userdocs}\uFx Presets\') + P.Title);
+    AddIf(L, ExpandConstant('{userdocs}\Umberfield Presets\') + F);
     AddIf(L, ExpandConstant('{userdocs}\uFx Presets\') + F);
     AddPlaces(L, P.Lib);
   end;
@@ -205,17 +221,13 @@ begin
   Result := HasUninstaller(P) or (CountPaths(P, 'programs') > 0);
 end;
 
-{ any product left, also one that is newer than this list }
-function AnyInstalled(): Boolean;
+function AnyIn(const Maker: String): Boolean;       { plugins or program folders in this maker's folders }
 var
-  I: Integer;
   F: TFindRec;
 begin
   Result := False;
-  for I := 0 to GetArrayLength(Products) - 1 do
-    if Installed(Products[I]) then begin Result := True; Exit; end;
-  if FindFirst(ExpandConstant('{commoncf64}\VST3\uFx Audio\*.vst3'), F) then begin FindClose(F); Result := True; Exit; end;
-  if FindFirst(ExpandConstant('{commonpf64}\uFx Audio\*'), F) then
+  if FindFirst(ExpandConstant('{commoncf64}\VST3\') + Maker + '\*.vst3', F) then begin FindClose(F); Result := True; Exit; end;
+  if FindFirst(ExpandConstant('{commonpf64}\') + Maker + '\*', F) then
     try
       repeat
         if (F.Name <> '.') and (F.Name <> '..') and (F.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0) then Result := True;
@@ -223,6 +235,17 @@ begin
     finally
       FindClose(F);
     end;
+end;
+
+{ any product left, also one that is newer than this list }
+function AnyInstalled(): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 0 to GetArrayLength(Products) - 1 do
+    if Installed(Products[I]) then begin Result := True; Exit; end;
+  Result := AnyIn('Umberfield Audio') or AnyIn('uFx Audio');
 end;
 
 function InitializeSetup(): Boolean;
@@ -237,7 +260,7 @@ begin
       Found[N] := I;
     end;
   Result := GetArrayLength(Found) > 0;
-  if not Result then SuppressibleMsgBox('No uFx Audio products were found on this computer.', mbInformation, MB_OK, IDOK);
+  if not Result then SuppressibleMsgBox('No Umberfield Audio products were found on this computer.', mbInformation, MB_OK, IDOK);
 end;
 
 { ---- what the user picked ---- }
@@ -363,7 +386,7 @@ var
   I: Integer;
   S: String;
 begin
-  ProductPage := CreateCustomPage(wpWelcome, 'What do you want to remove?', 'These uFx Audio products are on this computer. Close your DAW before you go on.');
+  ProductPage := CreateCustomPage(wpWelcome, 'What do you want to remove?', 'These Umberfield Audio products are on this computer. Close your DAW before you go on.');
   ProductList := TNewCheckListBox.Create(ProductPage);
   ProductList.Parent := ProductPage.Surface;
   ProductList.SetBounds(0, 0, ProductPage.SurfaceWidth, ProductPage.SurfaceHeight);
@@ -427,7 +450,7 @@ var
   Base: String;
   I: Integer;
 begin
-  Base := ExpandConstant('{userdesktop}\uFx Audio backup ') + GetDateTimeString('yyyy-mm-dd', '-', ':');
+  Base := ExpandConstant('{userdesktop}\Umberfield Audio backup ') + GetDateTimeString('yyyy-mm-dd', '-', ':');
   Result := Base + '.zip';
   I := 2;
   while There(Result) do begin Result := Base + ' (' + IntToStr(I) + ').zip'; I := I + 1; end;
@@ -596,10 +619,14 @@ begin
   end;
   for I := 0 to GetArrayLength(Found) - 1 do
     if Picked(I) then RemoveDir(ExpandConstant('{userappdata}\') + Products[Found[I]].FileName);   { RemoveDir only takes empty folders }
+  RemoveDir(ExpandConstant('{userdocs}\Umberfield Presets'));
   RemoveDir(ExpandConstant('{userdocs}\uFx Presets'));
+  RemoveDir(ExpandConstant('{userappdata}\Umberfield Audio'));
   RemoveDir(ExpandConstant('{userappdata}\uFx Audio'));
   RemoveDir(ExpandConstant('{userappdata}\uFx'));
+  RemoveDir(ExpandConstant('{localappdata}\Programs\Common\VST3\Umberfield Audio'));
   RemoveDir(ExpandConstant('{localappdata}\Programs\Common\VST3\uFx Audio'));
+  RemoveDir(ExpandConstant('{commoncf64}\VST3\Umberfield Audio'));
   RemoveDir(ExpandConstant('{commoncf64}\VST3\uFx Audio'));
   WizardForm.ProgressGauge.Position := Total;
   if Problems <> '' then Log('PROBLEMS: ' + Problems);
@@ -610,8 +637,8 @@ var
   S: String;
 begin
   if CurPageID <> wpFinished then Exit;
-  if Problems = '' then S := 'The uFx Audio products you picked are gone.'
-  else S := 'Some things could not be removed. Close your DAW and any uFx app, then try again:' + #13#10#13#10 + Problems;
+  if Problems = '' then S := 'The Umberfield Audio products you picked are gone.'
+  else S := 'Some things could not be removed. Close your DAW and any Umberfield app, then try again:' + #13#10#13#10 + Problems;
   if (LibThere and (Choice('library') = 'keep')) or (SesThere and (Choice('sessions') = 'keep')) then
     S := S + #13#10#13#10 + 'The files you chose to keep are where they were.';
   if ZipFile <> '' then S := S + #13#10#13#10 + 'Your files are saved in:' + #13#10 + ZipFile;
@@ -629,10 +656,16 @@ var
   Code: Integer;
 begin
   if not Done or AnyInstalled() then Exit;
-  Dir := ExpandConstant('{commonpf64}\uFx Audio');
-  Exe := Dir + '\uFx Uninstaller.exe';
-  Menu := ExpandConstant('{commonprograms}\uFx Audio');
-  DeleteFile(Menu + '\uFx Uninstaller.lnk');
+  DeleteFile(ExpandConstant('{commonprograms}\uFx Audio\uFx Uninstaller.lnk'));
+  RemoveDir(ExpandConstant('{commonprograms}\uFx Audio'));
+  Exe := ExpandConstant('{commonpf64}\uFx Audio\uFx Uninstaller.exe');
+  RegDeleteValue(HKLM64, 'Software\Microsoft\Windows\CurrentVersion\SharedDLLs', Exe);
+  DeleteFile(Exe);
+  RemoveDir(ExpandConstant('{commonpf64}\uFx Audio'));
+  Dir := ExpandConstant('{commonpf64}\Umberfield Audio');
+  Exe := Dir + '\Umberfield Uninstaller.exe';
+  Menu := ExpandConstant('{commonprograms}\Umberfield Audio');
+  DeleteFile(Menu + '\Umberfield Uninstaller.lnk');
   RemoveDir(Menu);
   RegDeleteValue(HKLM64, 'Software\Microsoft\Windows\CurrentVersion\SharedDLLs', Exe);
   if FileExists(Exe) then

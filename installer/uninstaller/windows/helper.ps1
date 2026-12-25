@@ -1,4 +1,4 @@
-# Used by uFxUninstaller.iss for the user's own files. Reads the paths from list.txt in the work folder, writes answer.txt there.
+# Used by UmberfieldUninstaller.iss for the user's own files. Reads the paths from list.txt in the work folder, writes answer.txt there.
 #   size      how many files and how big        zip      saves them in -Target and checks the result
 #   recycle   moves them to the Recycle Bin     power    puts back the Windows settings noted in -Target (Modular DAW's System Check)
 # Exit code 0 only if everything worked. Works with the Windows PowerShell 5.1 that every Windows 10 and 11 has.
@@ -46,9 +46,9 @@ try {
             try {
                 foreach ($f in $files) { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $f.FullName, (Entry-Name $f.FullName), 'Fastest') }
                 $w = New-Object IO.StreamWriter ($zip.CreateEntry('HOW TO RESTORE.txt').Open()), (New-Object Text.UTF8Encoding $true)
-                $w.Write((@("Your uFx Audio files, saved by the uFx Uninstaller on $(Get-Date -Format yyyy-MM-dd).", '',
+                $w.Write((@("Your Umberfield Audio files, saved by the Umberfield Uninstaller on $(Get-Date -Format yyyy-MM-dd).", '',
                     'To put them back, copy what is inside each folder of this zip to:', "  Documents   $Docs", "  App data    $AppData", '',
-                    'Presets are in "Documents/uFx Presets", The Workshop''s rigs in "Documents/The Workshop" and its NAMs, IRs and',
+                    'Presets are in "Documents/Umberfield Presets" (older ones in "Documents/uFx Presets"), The Workshop''s rigs in "Documents/The Workshop" and its NAMs, IRs and',
                     'patches in "App data/The Workshop". Modular DAW sessions, with their recordings, are in "Documents/Modular DAW".') -join "`r`n"))
                 $w.Dispose()
             } finally { $zip.Dispose() }
